@@ -1,78 +1,101 @@
-# ESP32 LED Control with OneButton
+# 🌞 ESP32 LDR Light Sensor
 
 ## Mô tả dự án
-Dự án sử dụng ESP32 DevKit V1 và một nút nhấn để điều khiển một LED ngoài. Thư viện **OneButton** được dùng để phát hiện các kiểu nhấn:
 
-- **Single click:** bật/tắt LED (ON/OFF)  
-- **Double click:** bật chế độ nháy LED (Blink 500ms)  
+Dự án sử dụng **ESP32 DevKit V1** và cảm biến **LDR (Light Dependent Resistor)** để đo độ sáng môi trường.  
+ESP32 đọc tín hiệu analog từ LDR qua **chân ADC GPIO39**, sau đó in giá trị độ sáng (0–4095) ra **Serial Monitor** để theo dõi.  
+Giá trị này có thể được hiển thị **trực quan theo thời gian thực** bằng công cụ **Teleplot** trong Visual Studio Code.
 
-LED ngoài nối vào **GPIO5**, active-low:  
-- LOW → LED sáng  
-- HIGH → LED tắt  
-
-Nút nhấn nối vào **GPIO22** với chế độ `INPUT_PULLUP`.
+LED ngoài được nối vào **GPIO13**, bật khi ánh sáng yếu và tắt khi ánh sáng mạnh.
 
 ---
 
 ## Phần cứng
+
 - ESP32 DevKit V1  
-- LED + trở 220Ω nối ngoài vào GPIO5  
-- Nút nhấn nối vào GPIO22  
+- Cảm biến ánh sáng **LDR (quang trở)**  
+- Điện trở 10kΩ (tạo mạch chia áp)  
+- LED + điện trở hạn dòng 220Ω  
 
-### Sơ đồ nối dây
+---
 
-ESP32 GPIO5 ----> 220Ω ----> LED (+)
-ESP32 GND ----> LED (-)
-ESP32 GPIO22 ----> Nút nhấn ----> GND
+## Sơ đồ nối dây
 
-yaml
-Sao chép mã
+| ESP32 Pin | Thiết bị | Ghi chú |
+|------------|-----------|---------|
+| GPIO39 | LDR + điện trở chia áp | Đọc giá trị ADC (0–4095) |
+| GPIO13 | LED ngoài | Báo sáng khi ánh sáng yếu |
+| 3.3V | VCC cảm biến | Nguồn cho LDR |
+| GND | GND | Nối đất chung |
+
+**Nguyên lý hoạt động:**
+- Khi môi trường tối → giá trị ADC tăng → LED bật.  
+- Khi môi trường sáng → giá trị ADC giảm → LED tắt.
 
 ---
 
 ## Phần mềm
-- PlatformIO + Arduino framework  
-- Thư viện: [OneButton](https://github.com/mathertel/OneButton)
+
+- **PlatformIO** với **Arduino Framework**  
+- **Không cần thư viện ngoài** (chỉ dùng thư viện mặc định của ESP32)
 
 ---
 
 ## Hướng dẫn sử dụng
-1. Kết nối phần cứng như trên.  
-2. Upload code vào ESP32 bằng PlatformIO.  
-3. Nhấn nút:  
-   - **Single click:** LED ON/OFF  
-   - **Double click:** LED nháy 500ms  
 
-- LED sử dụng **active-low**, nghĩa là:  
-  - LED sáng khi chân GPIO = LOW  
-  - LED tắt khi chân GPIO = HIGH  
+1. Kết nối phần cứng theo sơ đồ trên.  
+2. Mở dự án trong **Visual Studio Code + PlatformIO**.  
+3. Upload code vào ESP32:
+   ```bash
+   pio run --target upload
+Mở Serial Monitor:
 
-4. Mở Serial Monitor (115200 baud) để quan sát trạng thái LED.
+bash
+Sao chép mã
+pio device monitor
+Quan sát giá trị ánh sáng hiển thị dạng số (0–4095).
 
----
+0 → tối hoàn toàn
 
-## Cấu trúc thư mục
-ESP32_LED_Project/
-│
-├─ platformio.ini <-- cấu hình PlatformIO
-├─ README.md <-- tài liệu dự án (file này)
-└─ src/
-└─ main.cpp <-- code chính
+4095 → sáng mạnh
 
+Vẽ đồ thị ánh sáng theo thời gian (Teleplot)
+Bạn có thể dùng công cụ Teleplot để xem đồ thị cường độ sáng trực tiếp trong VSCode:
+
+Cài extension:
+👉 Teleplot trên VSCode Marketplace
+
+Trong code, ESP32 gửi dữ liệu qua Serial, ví dụ:
+
+cpp
+Sao chép mã
+Serial.printf(">LDR:%d\n", ldrValue);
+Mở Teleplot → Connect to Serial Port
+Bạn sẽ thấy đồ thị ánh sáng thay đổi theo thời gian thực.
+
+Cấu trúc thư mục
 yaml
 Sao chép mã
+ESP32_LDR_Teleplot/
+│
+├─ platformio.ini        <-- Cấu hình PlatformIO
+├─ README.md             <-- Tài liệu dự án (file này)
+└─ src/
+   └─ main.cpp           <-- Code chính
+Tính năng chính
+Đọc tín hiệu ánh sáng từ cảm biến LDR.
 
----
+Hiển thị giá trị ADC (0–4095) lên Serial.
 
-## Tính năng chính
-- Single click → bật/tắt LED ngoài.  
-- Double click → bật chế độ nháy LED.  
-- Active-low LED → Serial Monitor báo trạng thái khớp thực tế.  
-- Sử dụng thư viện OneButton để xử lý nhiều kiểu nhấn.  
-- Tương thích trực tiếp với PlatformIO: build và upload dễ dàng.  
+Điều khiển LED bật/tắt tùy theo độ sáng.
 
----
+Có thể hiển thị dữ liệu đồ thị với Teleplot.
 
-## GitHub
-- Đây là **repo công khai** có thể push toàn bộ project lên GitHub để chia sẻ.  
-- README.md này sẽ hiển thị trên trang chính của repo khi public.
+Chạy trực tiếp trên PlatformIO (ESP32 + Arduino).
+
+GitHub
+Đây là dự án mã nguồn mở, có thể được public lên GitHub để chia sẻ.
+File README.md này sẽ hiển thị trên trang chính của repo khi public.
+
+Tác giả
+Nguyễn Minh Hiếu
